@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mulk Digital Store</title>
+    
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { --primary: #000; --gold: #2ecc71; --bg: #f4f6f8; --white: #ffffff; } /* গোল্ড কালারটি গ্রিন করা হয়েছে ডিজিটাল ভাইব এর জন্য */
+        body { margin: 0; font-family: 'Hind Siliguri', sans-serif; background: var(--bg); padding-bottom: 80px; user-select: none; }
+        
+        /* --- RESPONSIVE & LAYOUT --- */
+        .app-wrapper { max-width: 100%; margin: 0 auto; background: #fff; min-height: 100vh; position: relative; }
+        @media (min-width: 768px) {
+            body { background: #e9ecef; }
+            .app-wrapper { max-width: 1200px; box-shadow: 0 0 20px rgba(0,0,0,0.1); }
+            .product-grid { grid-template-columns: repeat(4, 1fr) !important; gap: 20px !important; }
+            .header, .btm-nav { max-width: 1200px; left: 50% !important; transform: translateX(-50%); width: 100%; }
+            #modal-view { max-width: 500px; left: 50% !important; transform: translateX(-50%); box-shadow: 0 0 50px rgba(0,0,0,0.5); border-left: 1px solid #ddd; border-right: 1px solid #ddd; }
+        }
+
+        /* Header */
+        .header { background: var(--white); padding: 15px; position: sticky; top: 0; z-index: 900; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .logo { font-size: 20px; font-weight: 700; color: var(--primary); }
+        .logo span { color: var(--gold); }
+        .header-right { display: flex; align-items: center; gap: 15px; }
+        
+        /* Search */
+        .search-container { padding: 10px 15px; background: #fff; position: sticky; top: 60px; z-index: 800; }
+        .search-box { display: flex; align-items: center; background: #f1f1f1; border-radius: 8px; padding: 5px 10px; border: 1px solid #ddd; }
+        .search-box input { flex: 1; border: none; background: transparent; padding: 10px; font-size: 16px; outline: none; font-family: 'Hind Siliguri', sans-serif; }
+        
+        /* Product Grid */
+        .product-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 10px; }
+        .p-card { background: var(--white); border-radius: 8px; overflow: hidden; position: relative; box-shadow: 0 2px 5px rgba(0,0,0,0.03); transition: transform 0.2s; cursor: pointer; }
+        .p-img { width: 100%; height: 160px; object-fit: cover; } /* হাইট একটু কমানো হয়েছে */
+        .p-details { padding: 10px; }
+        .p-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .p-type { font-size: 10px; background: #eee; padding: 2px 5px; border-radius: 3px; color: #666; display: inline-block; margin-bottom: 5px;}
+
+        /* Modal */
+        #modal-view { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #fff; z-index: 2000; overflow-y: auto; display: none; }
+        .back-btn { position: absolute; top: 15px; left: 15px; background: rgba(0,0,0,0.5); color: #fff; width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 2001; cursor: pointer; }
+        .detail-img { width: 100%; height: 300px; object-fit: cover; }
+        .d-content { padding: 20px; }
+        .add-cart-btn { width: 100%; background: var(--primary); color: #fff; padding: 15px; border: none; font-size: 16px; font-weight: bold; margin-top: 20px; border-radius: 5px; cursor: pointer; }
+
+        /* Cart & Checkout */
+        .view { display: none; } .view.active { display: block; }
+        .cart-item { display: flex; align-items: center; background: #fff; padding: 10px; margin: 10px; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .cart-thumb { width: 50px; height: 50px; border-radius: 5px; object-fit: cover; margin-right: 15px; border: 1px solid #eee; }
+        .form-section { padding: 15px; background: #fff; margin: 10px; border-radius: 5px; border: 1px solid #eee; }
+        .form-section input, .form-section select { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        
+        /* Payment Box */
+        #bkash-info-box { display: none; background: #ffe6ef; padding: 15px; border: 1px solid #E2136E; border-radius: 5px; margin-bottom: 15px; animation: slideDown 0.3s; }
+        .bk-label { font-size: 12px; font-weight: bold; color: #E2136E; }
+
+        /* Bottom Nav */
+        .btm-nav { position: fixed; bottom: 0; width: 100%; background: #fff; display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid #eee; z-index: 1000; }
+        .nav-icon { text-align: center; font-size: 10px; color: #999; cursor: pointer; }
+        .nav-icon.active { color: var(--primary); font-weight: 600; }
+        .nav-icon i { font-size: 20px; display: block; margin-bottom: 3px; }
+
+        /* Success Modal */
+        #success-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 3000; display: none; justify-content: center; align-items: center; }
+        .s-box { background: #fff; padding: 30px; border-radius: 10px; width: 80%; max-width: 350px; text-align: center; }
+        .s-icon { font-size: 50px; color: var(--gold); margin-bottom: 15px; }
+
+        @keyframes slideDown { from {opacity:0; transform: translateY(-10px);} to {opacity:1; transform: translateY(0);} }
+    </style>
+</head>
+<body>
+    
+<div class="app-wrapper">
+    <div class="header">
+        <div class="logo" id="app-logo">Mulk <span>Digital</span></div>
+        <div class="header-right">
+            <div onclick="navTo('cart')" style="cursor: pointer;"><i class="fas fa-shopping-bag"></i> <span id="cart-count">0</span></div>
+        </div>
+    </div>
+    
+    <div style="background:var(--primary); color:#fff; padding:5px; text-align:center; font-size:12px;">
+        <marquee>Digital Product Store - Instant Delivery via Email/WhatsApp</marquee>
+    </div>
+
+    <div id="view-home" class="view active">
+        <div class="search-container">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="search-input" placeholder="ডিজিটাল প্রোডাক্ট খুঁজুন..." onkeyup="searchProduct()">
+            </div>
+        </div>
+
+        <div style="padding:15px; font-weight:bold;">Latest Digital Products</div>
+        <div class="product-grid" id="p-grid"></div>
+    </div>
+
+    <div id="view-cart" class="view">
+        <h3 style="padding:15px; border-bottom:1px solid #eee;">আপনার কার্ট</h3>
+        <div id="cart-list"></div>
+        
+        <div class="form-section" id="checkout-area" style="display:none;">
+            <h4 style="margin-top:0;">Checkout Details</h4>
+            
+            <label style="font-size:12px; font-weight:bold;">আপনার নাম*</label>
+            <input type="text" id="c-name" placeholder="Name">
+            
+            <label style="font-size:12px; font-weight:bold;">মোবাইল নাম্বার*</label>
+            <input type="tel" id="c-phone" placeholder="Phone Number">
+
+            <div style="background:#e8f5e9; padding:10px; border-radius:5px; margin-bottom:10px; border:1px solid #c8e6c9;">
+                <label style="font-size:14px; font-weight:bold; color: #2e7d32;">প্রোডাক্ট ডেলিভারি কোথায় নিবেন?</label><br>
+                <div style="margin-top:5px;">
+                    <label style="margin-right:15px; cursor:pointer;"><input type="radio" name="delivery_method" value="Email" checked onchange="toggleDeliveryInputs()"> Email</label>
+                    <label style="cursor:pointer;"><input type="radio" name="delivery_method" value="WhatsApp" onchange="toggleDeliveryInputs()"> WhatsApp</label>
+                </div>
+            </div>
+
+            <div id="email-input-box">
+                <label style="font-size:12px; font-weight:bold;">আপনার ইমেইল (যেখানে ফাইল যাবে)*</label>
+                <input type="email" id="c-email" placeholder="example@gmail.com">
+            </div>
+            
+            <label style="font-size:12px; font-weight:bold; margin-top:10px; display:block;">পেমেন্ট মেথড</label>
+            <select id="pay-method" onchange="toggleBkash()">
+                <option value="Bkash">বিকাশ / নগদ (Send Money)</option>
+                </select>
+
+            <div id="bkash-info-box" style="display:block;">
+                <div style="text-align:center; margin-bottom:10px;">
+                    <i class="fas fa-mobile-alt" style="font-size:20px;"></i> 
+                    <span style="font-size:16px; font-weight:bold;"> Send Money</span><br>
+                    <span id="dynamic-bkash-num" style="font-size:18px; color:#E2136E; font-weight:bold; letter-spacing:1px;">Loading...</span>
+                </div>
+                <input type="number" id="bk-amount" placeholder="কত টাকা পাঠিয়েছেন? (Amount)">
+                <input type="tel" id="bk-sender" placeholder="যে নাম্বার থেকে পাঠিয়েছেন (Sender)">
+                <input type="text" id="bk-trx" placeholder="Transaction ID (TrxID)">
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:18px; font-weight:bold; margin-top:15px; padding-top:10px; border-top:1px dashed #ddd;">
+                <span>Total Pay:</span>
+                <span>৳<span id="grand-total">0</span></span>
+            </div>
+            <button class="add-cart-btn" onclick="placeOrder()">Confirm & Buy</button>
+        </div>
+    </div>
+
+    <div id="view-order" class="view">
+        <div style="padding:20px; text-align:center;">
+            <h3>My Orders</h3>
+            <p style="color:#666; font-size:13px;">আপনার অর্ডার স্ট্যাটাস চেক করুন। পেমেন্ট কনফার্ম হলে আমরা ইমেইল বা হোয়াটসঅ্যাপে লিংক পাঠিয়ে দিব।</p>
+            <input type="tel" id="track-num" placeholder="আপনার ফোন নাম্বার দিন" style="width:100%; padding:10px; margin:10px 0; border:1px solid #ddd; text-align:center;">
+            <button onclick="trackOrder()" style="background:var(--primary); color:#fff; padding:8px 20px; border:none; border-radius:5px;">Check Status</button>
+        </div>
+        <div id="track-res" style="padding:15px;"></div>
+    </div>
+
+    <div id="view-info" class="view">
+        <div style="text-align:center; padding:40px;">
+            <img src="" id="own-img" style="width:100px; height:100px; border-radius:50%; border:3px solid var(--gold);">
+            <h2 id="own-name">Owner</h2>
+            <p>Contact for Support</p>
+            <div style="margin-top:20px;">
+                <a id="lnk-wa" href="#" style="display:block; padding:10px; background:#25D366; color:white; text-decoration:none; margin:5px; border-radius:5px;">WhatsApp Us</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="btm-nav">
+        <div class="nav-icon active" onclick="navTo('home')" id="nav-home"><i class="fas fa-home"></i> Home</div>
+        <div class="nav-icon" onclick="navTo('cart')" id="nav-cart"><i class="fas fa-shopping-cart"></i> Cart</div>
+        <div class="nav-icon" onclick="navTo('order')" id="nav-order"><i class="fas fa-list-alt"></i> Orders</div>
+        <div class="nav-icon" onclick="navTo('info')" id="nav-info"><i class="fas fa-user-circle"></i> Info</div>
+    </div>
+
+</div> 
+
+<div id="modal-view">
+    <div class="back-btn" onclick="closeModal()"><i class="fas fa-arrow-left"></i></div>
+    <img id="m-img" class="detail-img" src="">
+    <div class="d-content">
+        <h2 id="m-title" style="margin-bottom:5px;"></h2>
+        <span class="p-type">Digital Item</span>
+        <div style="font-size:22px; font-weight:bold; color:var(--primary); margin: 10px 0;">
+            <span id="m-old-p" style="color:#999; text-decoration:line-through; font-size:16px; margin-right:5px;"></span>
+            ৳<span id="m-price"></span>
+        </div>
+        <p id="m-desc" style="color:#555; line-height:1.6;"></p>
+        
+        <div style="background:#f9f9f9; padding:10px; border-radius:5px; margin-top:10px; font-size:13px; color:#555;">
+            <i class="fas fa-info-circle"></i> এটি একটি ডিজিটাল প্রোডাক্ট। পেমেন্ট করার পর ইমেইল বা হোয়াটসঅ্যাপে ডাউনলোড লিংক দেওয়া হবে।
+        </div>
+
+        <button class="add-cart-btn" onclick="addToCart()">Add to Cart <i class="fas fa-cart-plus"></i></button>
+    </div>
+</div>
+
+<div id="success-modal">
+    <div class="s-box">
+        <div class="s-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="s-title">অর্ডার সফল হয়েছে!</div>
+        <div class="s-msg" style="color:#555; font-size:14px; margin:15px 0;">
+            ধন্যবাদ! আপনার অর্ডারটি গ্রহণ করা হয়েছে।<br>
+            আমাদের টিম পেমেন্ট ভেরিফাই করে আপনার সিলেক্ট করা মাধ্যমে (Email/WhatsApp) ফাইলটি পাঠিয়ে দিবে।
+        </div>
+        <button onclick="closeSuccess()" style="background:var(--primary); color:#fff; border:none; padding:10px 30px; border-radius:20px; cursor:pointer;">ঠিক আছে</button>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js" defer></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const checkFirebase = setInterval(() => {
+            if (typeof firebase !== 'undefined') {
+                clearInterval(checkFirebase);
+                initApp();
+            }
+        }, 100);
+    });
+
+    let db, cart = [], prods = [], cur = null;
+
+    function initApp() {
+        const firebaseConfig = {
+            apiKey: "AIzaSyDpWo30HwwnoMlm5qrOYVg-PtLnpHZacAM",
+            authDomain: "mulk-fashion-vai.firebaseapp.com",
+            projectId: "mulk-fashion-vai",
+            storageBucket: "mulk-fashion-vai.firebasestorage.app",
+            messagingSenderId: "734854805452",
+            appId: "1:734854805452:web:46d34874986510591c0f69",
+            measurementId: "G-84G3MRLG4S"
+        };
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        
+        cart = JSON.parse(localStorage.getItem('dCart')) || []; // Changed key to dCart
+        
+        fetchSet(); 
+        fetchProd(); 
+        upCart();
+        
+        // Auto navigate
+        navTo('home');
+    }
+
+    function navTo(p) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.querySelectorAll('.nav-icon').forEach(n => n.classList.remove('active'));
+        
+        const viewEl = document.getElementById('view-'+p);
+        const navEl = document.getElementById('nav-'+p);
+        
+        if(viewEl && navEl) {
+            viewEl.classList.add('active');
+            navEl.classList.add('active');
+        }
+        if(p=='cart') loadCart();
+    }
+
+    function fetchSet() {
+        db.ref('settings').on('value', s => {
+            const d = s.val();
+            if(!d) return;
+            document.getElementById('app-logo').innerHTML = d.appName || 'Mulk <span>Digital</span>';
+            const bkNum = d.bkashNumber || '01339172152'; 
+            document.getElementById('dynamic-bkash-num').innerText = bkNum;
+            
+            if(d.ownerName) document.getElementById('own-name').innerText = d.ownerName;
+            if(d.ownerImg) document.getElementById('own-img').src = d.ownerImg;
+            if(d.ownerWhatsApp) document.getElementById('lnk-wa').href = "https://wa.me/+88" + d.ownerWhatsApp;
+        });
+    }
+
+    function fetchProd() {
+        db.ref('products').on('value', s => {
+            prods = [];
+            if(s.exists()){
+                s.forEach(c => { const p = c.val(); p.id = c.key; prods.push(p); });
+                renderList(prods); 
+            } else {
+                document.getElementById('p-grid').innerHTML = '<div style="grid-column:1/-1;text-align:center;">No Products</div>';
+            }
+        });
+    }
+
+    function renderList(list) {
+        const g = document.getElementById('p-grid');
+        g.innerHTML = '';
+        list.forEach(p => {
+            g.innerHTML += `
+                <div class="p-card" onclick="openM('${p.id}')">
+                    <img src="${p.imgs ? p.imgs.split(',')[0] : 'placeholder.jpg'}" class="p-img" loading="lazy">
+                    <div class="p-details">
+                        <div class="p-title">${p.title}</div>
+                        <div class="p-price">৳${p.newP} <span style="font-size:10px; color:#888;">(Digital)</span></div>
+                    </div>
+                </div>`;
+        });
+    }
+
+    function openM(id) {
+        cur = prods.find(x => x.id == id);
+        document.getElementById('m-title').innerText = cur.title;
+        document.getElementById('m-price').innerText = cur.newP;
+        
+        if(cur.oldP && cur.oldP > cur.newP) {
+            document.getElementById('m-old-p').innerText = '৳'+cur.oldP;
+            document.getElementById('m-old-p').style.display = 'inline';
+        } else {
+            document.getElementById('m-old-p').style.display = 'none';
+        }
+        
+        document.getElementById('m-desc').innerText = cur.desc || 'No description';
+        document.getElementById('m-img').src = cur.imgs ? cur.imgs.split(',')[0] : '';
+        document.getElementById('modal-view').style.display = 'block';
+    }
+    
+    function closeModal() { document.getElementById('modal-view').style.display = 'none'; }
+    
+    function addToCart() {
+        // Simple Add (No Size logic needed for basic digital)
+        cart.push({...cur, qty: 1, uid: Date.now()});
+        localStorage.setItem('dCart', JSON.stringify(cart));
+        upCart(); closeModal(); navTo('cart');
+    }
+
+    function upCart() { document.getElementById('cart-count').innerText = cart.length; }
+    
+    function loadCart() {
+        const l = document.getElementById('cart-list');
+        l.innerHTML = '';
+        if(cart.length === 0) { 
+            document.getElementById('checkout-area').style.display = 'none'; 
+            l.innerHTML='<div style="text-align:center;padding:40px;color:#999;">Cart is Empty</div>'; 
+            return; 
+        }
+        document.getElementById('checkout-area').style.display = 'block';
+        let total = 0;
+        cart.forEach((i,x) => {
+            total += parseInt(i.newP);
+            l.innerHTML += `
+            <div class="cart-item">
+                <img src="${i.imgs.split(',')[0]}" class="cart-thumb">
+                <div style="flex:1">
+                    <b>${i.title}</b><br>
+                    Price: ৳${i.newP}
+                </div>
+                <i class="fas fa-trash" style="color:red; cursor:pointer; padding:10px;" onclick="rem(${x})"></i>
+            </div>`;
+        });
+        document.getElementById('grand-total').innerText = total;
+    }
+
+    function rem(x) { cart.splice(x,1); localStorage.setItem('dCart', JSON.stringify(cart)); upCart(); loadCart(); }
+    
+    function toggleDeliveryInputs() {
+        const method = document.querySelector('input[name="delivery_method"]:checked').value;
+        const emailBox = document.getElementById('email-input-box');
+        if(method === 'Email') {
+            emailBox.style.display = 'block';
+        } else {
+            emailBox.style.display = 'none'; // WhatsApp selected, using Phone Number
+        }
+    }
+
+    function placeOrder() {
+        const n = document.getElementById('c-name').value;
+        const p = document.getElementById('c-phone').value;
+        const deliveryVia = document.querySelector('input[name="delivery_method"]:checked').value;
+        let email = '';
+        
+        if(!n || !p) return alert('দয়া করে নাম এবং ফোন নাম্বার দিন।');
+        
+        if(deliveryVia === 'Email') {
+            email = document.getElementById('c-email').value;
+            if(!email) return alert('দয়া করে আপনার ইমেইল এড্রেস দিন।');
+        }
+
+        // Payment Check
+        const amt = document.getElementById('bk-amount').value;
+        const sender = document.getElementById('bk-sender').value;
+        const trx = document.getElementById('bk-trx').value;
+        
+        if(!amt || !sender || !trx) return alert('পেমেন্ট তথ্য অসম্পূর্ণ। দয়া করে ট্রানজেকশন আইডি দিন।');
+
+        const orderData = {
+            name: n, phone: p, email: email,
+            deliveryMethod: deliveryVia,
+            total: document.getElementById('grand-total').innerText,
+            items: cart.map(i => i.title), // Just saving titles to save space
+            payment: { method: 'Bkash', amount: amt, sender: sender, trxID: trx },
+            status: 'Pending', 
+            time: new Date().toString()
+        };
+
+        db.ref('orders').push(orderData).then(()=>{ 
+            document.getElementById('success-modal').style.display = 'flex'; 
+            cart=[]; localStorage.setItem('dCart', JSON.stringify(cart)); upCart(); 
+        });
+    }
+
+    function closeSuccess() { document.getElementById('success-modal').style.display = 'none'; navTo('home'); }
+
+    function searchProduct() {
+        const query = document.getElementById('search-input').value.toLowerCase().trim();
+        if(!query) { renderList(prods); return; }
+        const filtered = prods.filter(p => p.title.toLowerCase().includes(query));
+        renderList(filtered);
+    }
+    
+    function trackOrder() {
+        const n = document.getElementById('track-num').value;
+        const r = document.getElementById('track-res');
+        r.innerHTML = 'Checking...';
+        db.ref('orders').orderByChild('phone').equalTo(n).once('value', s => {
+            r.innerHTML = '';
+            if(!s.exists()) return r.innerHTML = '<div style="color:red; text-align:center;">কোনো অর্ডার পাওয়া যায়নি</div>';
+            s.forEach(c => {
+                const o = c.val();
+                let statusColor = o.status === 'Pending' ? '#ff9800' : 'green';
+                r.innerHTML += `
+                <div style="background:#fff; padding:15px; margin-bottom:10px; border-radius:5px; border-left:4px solid ${statusColor}; box-shadow:0 2px 5px rgba(0,0,0,0.05);">
+                    <strong>Order ID: #${c.key.substring(0,6)}</strong><br>
+                    <span style="font-size:12px; color:#555;">${o.time.substring(0,21)}</span><br>
+                    <div style="margin-top:5px; font-weight:bold; color:${statusColor}">Status: ${o.status}</div>
+                    <div style="font-size:13px; margin-top:5px;">Delivery Via: ${o.deliveryMethod}</div>
+                    ${o.status === 'Confirmed' || o.status === 'Delivered' ? '<div style="margin-top:5px; color:green; font-weight:bold;"><i class="fas fa-check"></i> Sent to your ' + o.deliveryMethod + '</div>' : ''}
+                </div>`;
+            });
+        });
+    }
+</script>
+</body>
+</html>
